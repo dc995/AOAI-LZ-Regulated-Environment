@@ -10,6 +10,7 @@ Local reusable prompts for Copilot in this repo.
 | `azure-resource-health-diagnose.prompt.md` | Azure resource health assessment, telemetry-driven diagnostics, and remediation planning |
 | `prd-creation.prompt.md` | Create landing zone PRDs aligned with workflow guidance |
 | `task-execution.prompt.md` | Execute landing zone tasks with structured workflow |
+| `verify-execution.prompt.md` | Quick verification of command execution results |
 
 ## Usage
 

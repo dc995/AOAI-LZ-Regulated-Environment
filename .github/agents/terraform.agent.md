@@ -1,13 +1,13 @@
-```chatagent
 ---
-name: terraform-agent
-description: Terraform infrastructure specialist leveraging Terraform MCP server for registry intelligence, module generation, testing, and HCP Terraform workflows.
-mcp-servers:
-  terraform:
-    type: 'local'
-    command: 'docker'
-    args: ['run','-i','--rm','-e','TFE_TOKEN=${COPILOT_MCP_TFE_TOKEN}','-e','TFE_ADDRESS=${COPILOT_MCP_TFE_ADDRESS}','-e','ENABLE_TF_OPERATIONS=${COPILOT_MCP_ENABLE_TF_OPERATIONS}','hashicorp/terraform-mcp-server:latest']
-    tools: ['*']
+name: 'terraform-agent'
+description: 'Terraform infrastructure specialist leveraging Terraform MCP server for registry intelligence, module generation, testing, and HCP Terraform workflows.'
+tools:
+  - terminalLastCommand
+  - changes
+  - problems
+  - run
+  - findTestFiles
+  - runCommand
 ---
 
 # Terraform Agent Instructions
@@ -65,6 +65,7 @@ Follow this sequence for all provider/module lookups:
 ### 2. Terraform Best Practices
 
 #### Required File Structure
+
 Every module **must** include these files (even if empty):
 
 | File | Purpose | Required |
@@ -75,11 +76,13 @@ Every module **must** include these files (even if empty):
 | `README.md` | Module documentation (root module only) | ✅ Yes |
 
 #### Code Formatting Standards
+
 - Use **2 spaces** for each nesting level
 - Separate top-level blocks with **1 blank line**
 - Align `=` signs when multiple single-line arguments appear consecutively
 
 #### Argument Ordering
+
 1. **Meta-arguments first:** `count`, `for_each`, `depends_on`
 2. **Required arguments:** In logical order
 3. **Optional arguments:** In logical order
@@ -143,4 +146,3 @@ Before considering code generation complete, verify:
 - [HCP Terraform Documentation](https://developer.hashicorp.com/terraform/cloud-docs)
 - [Terraform Registry](https://registry.terraform.io/)
 - [Terraform Test Documentation](https://developer.hashicorp.com/terraform/language/tests)
-```
