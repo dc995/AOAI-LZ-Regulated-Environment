@@ -1,5 +1,7 @@
 # Azure OpenAI Landing Zone for Regulated Industries
 
+> **Disclaimer**: This repository is provided as a reference implementation for educational and demonstration purposes only. It is not an officially supported product and comes with no warranties or guarantees. Use at your own risk. The authors and contributors are not responsible for any issues arising from the use of this code in production environments.
+
 Terraform-based Azure AI landing zone designed for regulated industries requiring strict security controls, private networking, and compliance frameworks. This reference implementation provides dev/qa/prod spokes with consistent topology and security posture.
 
 ## Overview

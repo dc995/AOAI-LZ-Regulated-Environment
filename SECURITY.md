@@ -1,5 +1,7 @@
 # Security Policy
 
+> **Notice**: This is a reference implementation provided "as-is" without official support or warranty. While we welcome security vulnerability reports, there is no SLA for response or remediation. Please evaluate thoroughly before using in production environments.
+
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability in this project, please report it responsibly:
