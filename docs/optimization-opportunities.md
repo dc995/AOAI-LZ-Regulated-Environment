@@ -6,7 +6,7 @@ This summarizes practical optimizations to share with others, aligning with comp
 
 - Lock Terraform and providers in `terraform/versions.tf`; keep `.terraform.lock.hcl` committed and refreshed on upgrades.
 - Use remote backend only; one state per environment/app. Document the mapping (storage account, container, key) and avoid local `.terraform-state` for shared work.
-- Keep env-specific values in `apps/<app>/tfvars/<env>.tfvars`; never store secrets in tfvars—source them from Key Vault or pipeline variables.
+- Keep env-specific values in `deployments/<app>/tfvars/<env>.tfvars`; never store secrets in tfvars—source them from Key Vault or pipeline variables.
 - Require `terraform fmt -check`, `tflint`, and `checkov/tfsec` in CI; fail fast on lint/policy violations.
 - Require `terraform plan -out` artifacts in PRs and attach `terraform show -json` for reviewer visibility.
 - Prefer Azure Verified Modules (AVM) for new resources; document which AVMs to use (networking, Key Vault, OpenAI, monitor) and how to version them.

@@ -1,4 +1,4 @@
-# Placeholder dev tfvars. Override per-app settings via apps/<app>/tfvars/dev.tfvars
+# Placeholder dev tfvars. Override per-app settings via deployments/<app>/tfvars/dev.tfvars
 # Dev environment configuration for TestBiz/TestApp1
 customer = "testbiz"
 app_name = "testapp1"

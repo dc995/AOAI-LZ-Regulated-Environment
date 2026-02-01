@@ -1827,8 +1827,8 @@ The same script runs prior to teardown to prevent destroying resources still req
 
 `scripts/New-AppDeployment.ps1` scaffolds all directories, tfvars, and wrapper hooks for a new business unit application so engineers do not hand-edit files. Inputs include `BusinessUnit`, `AppName`, `Owner`, and default regions per environment. The script performs the following:
 
-- Creates `apps/<AppName>/envs/{dev,qa,prod}` folders with starter tfvars referencing CAF/WAF tag templates and region defaults.
-- Copies PowerShell wrapper templates (`azd-up.ps1`, `azd-down.ps1`, `tunnel-start.ps1`) into `apps/<AppName>/scripts/` with the correct app metadata baked in.
+- Creates `deployments/<AppName>/envs/{dev,qa,prod}` folders with starter tfvars referencing CAF/WAF tag templates and region defaults.
+- Copies PowerShell wrapper templates (`azd-up.ps1`, `azd-down.ps1`, `tunnel-start.ps1`) into `deployments/<AppName>/scripts/` with the correct app metadata baked in.
 - Generates a README snippet documenting the app, owning business unit, and required models, then appends it to `docs/landing-zone-requests.md` for tracking.
 - Registers the new app in `config/apps-catalog.json` so the region validation and telemetry scripts automatically pick it up during subsequent deployments.
 

@@ -235,7 +235,7 @@ All contributions are welcome! If you would like to share instruction files (`.i
 ├── azure.yaml                     # azd project metadata + US region guardrails
 ├── .azure/                        # local azd env metadata (gitignored)
 ├── azd/                           # placeholder for azd artifacts
-├── apps/
+├── deployments/
 │   └── <appName>/
 │       ├── metadata.yaml          # CAF/WAF metadata + tagging contract
 │       └── tfvars/                # per-environment overrides for terraform
@@ -268,12 +268,12 @@ All contributions are welcome! If you would like to share instruction files (`.i
 
 ### Environment Selection & Lifecycle
 
-- Declare an `environment` parameter in `azure.yaml` that maps to Terraform variable files (`terraform/envs/<env>.tfvars`) and app-specific overrides (`apps/<app>/tfvars/<env>.tfvars`).
+- Declare an `environment` parameter in `azure.yaml` that maps to Terraform variable files (`terraform/envs/<env>.tfvars`) and app-specific overrides (`deployments/<app>/tfvars/<env>.tfvars`).
 - Allow `azd env set target_env=<dev|qa|prod|all>` to toggle the desired scope. Wrapper scripts must default to `dev` but accept overrides via `--target`.
 - `azd up --no-prompt` → runs `terraform init/plan/apply` through the wrapper and records component durations (network, key vault, openai, monitoring) in `scripts/logs/<env>-<timestamp>.json`.
 - `azd down` leverages the same wrappers to destroy only the selected environment or, when `--target all`, performs batched destroys respecting dependency order.
 - Wrapper scripts require remote state to exist before `up`/`down`; each run executes `terraform state pull` and writes a timestamped snapshot to `state-backups/<env>/<utc-timestamp>.tfstate` so operators can recover if the backend blob is corrupted.
-- Maintain an `apps/<appName>/` catalog containing TFVAR overlays per environment so each app’s sandbox/qa/prod scope stays isolated and can be extended independently (e.g., deploy sandbox for App A today, add QA later without touching App B).
+- Maintain a `deployments/<appName>/` catalog containing TFVAR overlays per environment so each app's sandbox/qa/prod scope stays isolated and can be extended independently (e.g., deploy sandbox for App A today, add QA later without touching App B).
 
 ### Sandbox Tunnel Workflow (Optional)
 
@@ -283,7 +283,7 @@ All contributions are welcome! If you would like to share instruction files (`.i
 ### Terraform Update Path
 
 - Developers modify code under `terraform/` as usual.
-- `pwsh ./scripts/azd-plan.ps1 -AppName <app> -Environment qa -TfVarsPath apps/<app>/tfvars/qa.tfvars` runs `terraform plan` inside the azd-managed state backend so engineers can preview changes for a single environment without touching others.
+- `pwsh ./scripts/azd-plan.ps1 -AppName <app> -Environment qa -TfVarsPath deployments/<app>/tfvars/qa.tfvars` runs `terraform plan` inside the azd-managed state backend so engineers can preview changes for a single environment without touching others.
 - `pwsh ./scripts/azd-up.ps1 -AppName <app> -Environment prod -Components openai,monitoring` supports partial applies by passing `-target` flags to Terraform (still orchestrated through azd to keep credentials consistent).
 - App-level variable files include CAF/WAF-compliant metadata (`caf` = Cloud Adoption Framework, `waf` = Well-Architected Framework) such as `business_unit`, `application_name`, `criticality`, and `data_classification`. Wrapper scripts must ensure these tags propagate to every Azure resource via locals and default tags.
 
@@ -302,7 +302,7 @@ All contributions are welcome! If you would like to share instruction files (`.i
 - **State Isolation:** Configure `azd env set state_key=<env>/landingzone.tfstate` to ensure each environment writes to a unique blob, mirroring the “one tfstate per environment” guidance.
 - **US Region Allowlist:** Define `allowed_regions = ["eastus","eastus2","centralus","westus","westus2"]` in `azure.yaml` and validate all tfvars through a wrapper hook so sandbox deployments can only target compliant US regions.
 - **Tunnel Validation:** When tunnels are enabled via the companion bastion scripts, run connectivity tests (nslookup, curl via proxy bypass) after each deployment to ensure private endpoints remain usable from developer workstations.
-- **App Catalog Management:** Store each app’s metadata (business unit, data sensitivity, required models) under `apps/<appName>/metadata.yaml` so azd commands can look up CAF/WAF tags and enforce consistent naming, tagging, and retention policies per app.
+- **App Catalog Management:** Store each app's metadata (business unit, data sensitivity, required models) under `deployments/<appName>/metadata.yaml` so azd commands can look up CAF/WAF tags and enforce consistent naming, tagging, and retention policies per app.
 
 ### Enterprise Jenkins Pipeline Blueprint
 

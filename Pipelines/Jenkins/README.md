@@ -36,7 +36,7 @@ The pipeline exposes the following parameters so each business-unit app can cont
 | `Alpha` | `Pipelines/Jenkins/business-units.json` | Jenkins parameter choice sync; exported as `$env:BUSINESS_UNIT` into `scripts/azd-plan.ps1` / `scripts/azd-up.ps1` | Used for tagging/telemetry in downstream infra scripts. |
 | `Beta` | `Pipelines/Jenkins/business-units.json` | Jenkins parameter choice sync; exported as `$env:BUSINESS_UNIT` into `scripts/azd-plan.ps1` / `scripts/azd-up.ps1` | Used for tagging/telemetry in downstream infra scripts. |
 | `Gamma` | `Pipelines/Jenkins/business-units.json` | Jenkins parameter choice sync; exported as `$env:BUSINESS_UNIT` into `scripts/azd-plan.ps1` / `scripts/azd-up.ps1` | Used for tagging/telemetry in downstream infra scripts. |
-| `Delta` | `Pipelines/Jenkins/business-units.json` | Jenkins parameter choice sync; exported as `$env:BUSINESS_UNIT` into `scripts/azd-plan.ps1` / `scripts/azd-up.ps1` | Example in `apps/<app>/tfvars/dev.tfvars` sets `business_unit = "Delta"`. |
+| `Delta` | `Pipelines/Jenkins/business-units.json` | Jenkins parameter choice sync; exported as `$env:BUSINESS_UNIT` into `scripts/azd-plan.ps1` / `scripts/azd-up.ps1` | Example in `deployments/<app>/tfvars/dev.tfvars` sets `business_unit = "Delta"`. |
 
 ## Updating the Pipeline
 

@@ -12,7 +12,7 @@ This folder contains deployment/ops helpers used by the Azure OpenAI landing zon
 | `Validate-RegionDependencies.ps1` | Enforces regions against `config/allowed-regions.json`; can infer regions from tfvars. | Called by `azd-plan`/`azd-up`/`azd-down`. |
 | `update-terraform-provider-mirror.ps1` | Downloads provider binaries (default `azurerm`) into a local mirror and optionally runs `terraform init -upgrade`. | Useful for air-gapped or pinned-provider builds. |
 | `report-latest.ps1` | Reads the newest telemetry log in `scripts/logs/` and outputs table/JSON. | Use `-AsJson` for machine parsing. |
-| `New-AppDeployment.ps1` | Scaffolds a new app under `apps/<AppName>` with `metadata.yaml` and tfvars templates for dev/qa/prod. | Sets placeholder tags (`business_unit`, `owner`) you must fill. |
+| `New-AppDeployment.ps1` | Scaffolds a new app under `deployments/<AppName>` with `metadata.yaml` and tfvars templates for dev/qa/prod. | Sets placeholder tags (`business_unit`, `owner`) you must fill. |
 | `New-RuntimeEnv.ps1` | Generates an ignored `temp/set-runtime-<env>.ps1` script that exports non-secret runtime variables for Terraform/azd wrappers. | Use this instead of committing per-dev scripts with hard-coded names/IDs. |
 | `Set-TerraformAzureSpCreds.ps1` | Sets Terraform `ARM_*` environment variables from service principal credentials (args or JSON) and optionally persists them. | Use for local runs that need SP auth; avoids hand-editing user env vars. |
 | `sandbox-deploy/Deploy-Sandbox.ps1` | Flexible multi-environment Terraform/Azd deploy helper with tokenized paths, optional azd env creation, and local state handling. | Long-form script; prefer `azd-*.ps1` for normal pipeline flows. |

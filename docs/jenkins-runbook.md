@@ -42,7 +42,7 @@ This runbook describes the optimal Jenkins implementation for the landing zone, 
 
 ## Business → App → Environment Mapping
 - `BUSINESS_UNIT` parameter feeds tagging/telemetry in wrappers; ensure tfvars include `business_unit` where required.
-- `APP_NAME` parameter maps to tfvars path in `environments.json` (e.g., `apps/<app>/tfvars/<env>.tfvars`).
+- `APP_NAME` parameter maps to tfvars path in `environments.json` (e.g., `deployments/<app>/tfvars/<env>.tfvars`).
 - `enabledEnvironmentKeys` lets a single env trigger multiple Terraform instances (e.g., QA primary/secondary) without separate jobs.
 
 ## Production Operations

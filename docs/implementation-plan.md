@@ -6,7 +6,7 @@ This document tracks the end-to-end implementation tasks for the azd-driven land
 
 | Task ID | Task | Status | Notes |
 | --- | --- | --- | --- |
-| P1-01 | Create `scripts/`, `apps/`, `config/`, and `docs/` substructure aligned with the PRD | ✅ | Directories + PowerShell script skeletons + app catalog stubs committed |
+| P1-01 | Create `scripts/`, `deployments/`, `config/`, and `docs/` substructure aligned with the PRD | ✅ | Directories + PowerShell script skeletons + app catalog stubs committed |
 | P1-02 | Add baseline `azure.yaml` plus per-environment overrides (if needed) under `azd/` | ✅ | `azure.yaml` references region allowlist + env scaffolding |
 | P1-03 | Add `docs/azd-playbook.md` outline for operations guidance | ✅ | Initial outline with prerequisites + command matrix |
 

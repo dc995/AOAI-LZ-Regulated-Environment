@@ -16,7 +16,7 @@
 
 - Supported environments: dev, QA, prod (extensible via `Pipelines/Jenkins/environments.json`).
 - Business units supported today: Alpha, Beta, Gamma, Delta (managed in `Pipelines/Jenkins/business-units.json`).
-- Per-app inputs live under `apps/<app>/tfvars/` with metadata in `apps/<app>/metadata.yaml`.
+- Per-app inputs live under `deployments/<app>/tfvars/` with metadata in `deployments/<app>/metadata.yaml`.
 
 ## Security & compliance
 

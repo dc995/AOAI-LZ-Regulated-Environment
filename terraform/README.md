@@ -10,7 +10,7 @@ Terraform implementation of an enterprise-grade Azure AI landing zone that provi
 - Private DNS zones for vaultcore, blob/file/queue/table, and OpenAI/Cognitive Services are created in every environment, with split-brain DNS expectations for on-prem conditional forwarders.
 - Premium Key Vault instances expose only private endpoints, enforce purge protection, and host CMKs that are consumed via user-assigned managed identities (UAMIs) to break cyclic dependencies.
 - ZRS storage accounts and Azure OpenAI cognitive accounts enable CMK encryption at creation time, private endpoints, and diagnostics tags for compliance tracking.
-- Application tfvars live under `apps/<app>/tfvars/` and shared environment defaults live under `terraform/envs/`.
+- Application tfvars live under `deployments/<app>/tfvars/` and shared environment defaults live under `terraform/envs/`.
 
 ## Usage Modes
 
@@ -56,7 +56,7 @@ terraform/
   - `use_managed_identity` = `true` when the build runner authenticates via MSI; otherwise provide `ARM_CLIENT_ID/SECRET` env vars.
    - `enable_resource_locks` to protect critical resources (future enhancement placeholder).
    - `enable_gateway_subnet` when the spoke hosts its own VPN/ExpressRoute gateway.
-7. **Store variables** – Create a tfvars file per app/environment (see walkthrough below) inside `apps/<app>/tfvars/<env>.tfvars` or use `terraform/envs/<env>.tfvars` for shared defaults.
+7. **Store variables** – Create a tfvars file per app/environment (see walkthrough below) inside `deployments/<app>/tfvars/<env>.tfvars` or use `terraform/envs/<env>.tfvars` for shared defaults.
 
 ## Running Terraform
 
@@ -76,7 +76,7 @@ terraform -chdir=terraform init \
 terraform -chdir=terraform validate
 
 # Create a plan for the desired environment tfvars
-terraform -chdir=terraform plan -var-file=apps/<app>/tfvars/dev.tfvars -out=plan.dev
+terraform -chdir=terraform plan -var-file=deployments/<app>/tfvars/dev.tfvars -out=plan.dev
 
 # After change control approval
 terraform -chdir=terraform apply plan.dev
@@ -88,7 +88,7 @@ terraform -chdir=terraform apply plan.dev
 
 **Scenario:** A new customer workload `example-riskbot` must be provisioned in Dev and QA primary regions with `gpt-4o-mini` allowed only in QA.
 
-1. **Create the tfvars bundle** under `apps/riskbot/tfvars/dev.tfvars`:
+1. **Create the tfvars bundle** under `deployments/riskbot/tfvars/dev.tfvars`:
 
     ```hcl
     customer  = "example"
@@ -141,9 +141,9 @@ terraform -chdir=terraform apply plan.dev
     terraform -chdir=terraform init -upgrade \
       -backend-config="storage_account_name=<state-account>" \
       -backend-config="container_name=<state-container>" \
-      -backend-config="key=apps/riskbot/dev.tfstate"
+      -backend-config="key=deployments/riskbot/dev.tfstate"
 
-    terraform -chdir=terraform plan -var-file=apps/riskbot/tfvars/dev.tfvars -out=plan.riskbot
+    terraform -chdir=terraform plan -var-file=deployments/riskbot/tfvars/dev.tfvars -out=plan.riskbot
     ```
 
 1. **Review the plan** to confirm the following per environment:
@@ -187,7 +187,7 @@ Following this pattern for each new AI application keeps the Terraform root modu
 
 - Add monitoring/diagnostic settings modules that stream logs to the per-environment Log Analytics workspace (see `terraform-optimization-prd.md`).
 - Automate evidence capture (`terraform plan -out`, `terraform show -json`) within the CI pipeline for audit readiness.
-- Extend `apps/<app>/tfvars/` and `terraform/envs/` with approved tfvars templates for each business unit to accelerate onboarding.
+- Extend `deployments/<app>/tfvars/` and `terraform/envs/` with approved tfvars templates for each business unit to accelerate onboarding.
 
 ## Maintaining This README
 

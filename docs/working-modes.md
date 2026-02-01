@@ -5,7 +5,7 @@ Two supported approaches to use this repo:
 ## 1) Terraform-Only (Core, No Jenkins Required)
 
 - Use Terraform CLI directly from `terraform/`.
-- Configure backend to Azure Storage (per ADR-001) and provide env tfvars (e.g., `apps/<app>/tfvars/<env>.tfvars`).
+- Configure backend to Azure Storage (per ADR-001) and provide env tfvars (e.g., `deployments/<app>/tfvars/<env>.tfvars`).
 - Standard flow: `terraform fmt -recursive` → `terraform init -backend-config=...` → `terraform validate` → `terraform plan -var-file=... -out=...` → approval → `terraform apply <plan>`.
 - Keep evidence: store tfplan and `terraform show -json` for review; run lint/policy locally (`tflint`, `checkov/tfsec`).
 - For targeted changes, use component-specific tfvars or `-target` cautiously; prefer full plans for broad refactors.
