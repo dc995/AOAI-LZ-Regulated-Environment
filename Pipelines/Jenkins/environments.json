@@ -1,0 +1,33 @@
+{
+  "defaultTenantCredentialId": "azure-tenant-shared",
+  "order": ["dev", "qa", "prod"],
+  "environments": {
+    "dev": {
+      "tfVarsPath": "terraform/envs/dev.tfvars",
+      "planOutput": "dist/dev-plan.tfplan",
+      "subscriptionId": "00000000-0000-0000-0000-000000000000",
+      "servicePrincipalCredentialId": "sp-aoai-dev",
+      "tenantCredentialId": "azure-tenant-shared",
+      "region": "eastus2",
+      "enabledEnvironmentKeys": ["dev"]
+    },
+    "qa": {
+      "tfVarsPath": "terraform/envs/qa.tfvars",
+      "planOutput": "dist/qa-plan.tfplan",
+      "subscriptionId": "11111111-1111-1111-1111-111111111111",
+      "servicePrincipalCredentialId": "sp-aoai-qa",
+      "tenantCredentialId": "azure-tenant-shared",
+      "region": "eastus2",
+      "enabledEnvironmentKeys": ["qa_primary", "qa_secondary"]
+    },
+    "prod": {
+      "tfVarsPath": "terraform/envs/prod.tfvars",
+      "planOutput": "dist/prod-plan.tfplan",
+      "subscriptionId": "22222222-2222-2222-2222-222222222222",
+      "servicePrincipalCredentialId": "sp-aoai-prod",
+      "tenantCredentialId": "azure-tenant-prod",
+      "region": "eastus2",
+      "enabledEnvironmentKeys": ["prod_primary", "prod_secondary"]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "allowedRegions": [
+    "eastus",
+    "eastus2",
+    "centralus",
+    "westus",
+    "westus2"
+  ],
+  "metadata": {
+    "lastUpdated": "2025-11-26",
+    "notes": "Only US regions approved for sandbox and production workloads. Update in coordination with governance."
+  }
+}

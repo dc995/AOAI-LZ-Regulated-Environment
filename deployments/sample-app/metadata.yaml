@@ -1,0 +1,43 @@
+# Sample Application Deployment Metadata
+# Copy this template and customize for your application
+
+name: sample-app
+description: Sample application deployment template
+version: 1.0.0
+
+# Business metadata
+owner: platform-team
+cost_center: engineering
+classification: internal
+
+# Deployment configuration
+environments:
+  - name: dev
+    region: eastus2
+    tfvars_path: tfvars/dev.tfvars
+    enabled: true
+  - name: qa
+    region: eastus2
+    tfvars_path: tfvars/qa.tfvars
+    enabled: false
+  - name: prod
+    region: eastus2
+    tfvars_path: tfvars/prod.tfvars
+    enabled: false
+
+# Model deployments
+models:
+  dev:
+    - gpt-4o
+    - text-embedding-ada-002
+  qa:
+    - gpt-4o
+    - text-embedding-ada-002
+  prod:
+    - gpt-4o
+    - text-embedding-ada-002
+
+# Tags applied to all resources
+tags:
+  application: sample-app
+  managed_by: terraform

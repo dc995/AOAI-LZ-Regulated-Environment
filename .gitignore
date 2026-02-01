@@ -1,0 +1,70 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan*
+.terraform.lock.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Azure state and temp
+.terraform-state/
+state-backups/
+temp/
+dist/
+
+# Environment and secrets
+.env
+.env.*
+*.env
+local.settings.json
+
+# Private instructions (naming convention: *.private.*)
+*.private.*
+*.private.instructions.md
+*.private.md
+.copilot/
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+scripts/logs/
+
+# Node (if any tooling)
+node_modules/
+
+# Python (if any tooling)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Generated deployment content (keep README only)
+deployments/*/outputs/
+deployments/*/*.tfplan
+
+# Backup files
+*.backup
+*.bak

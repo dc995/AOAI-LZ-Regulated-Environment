@@ -1,0 +1,333 @@
+import groovy.json.JsonSlurperClassic
+
+def pipelineConfig = [:]
+def deployTargets = []
+def sanitizedAppName = ''
+def componentStringEscaped = ''
+
+def workspacePath() {
+    return env.WORKSPACE?.replace('\\', '/') ?: '.'
+}
+
+pipeline {
+    agent { label 'windows-pwsh' }
+
+    options {
+        timestamps()
+        ansiColor('xterm')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '25'))
+    }
+
+    // Parameters are synchronized with Pipelines/Jenkins/business-units.json in the 'Sync Parameters' stage; this block serves as a fallback.
+    parameters {
+        choice(name: 'BUSINESS_UNIT', choices: ['Alpha', 'Beta', 'Gamma', 'Delta'], description: 'Business unit or tenant requesting the deployment.')
+        string(name: 'APP_NAME', defaultValue: 'aoai-landing-zone', description: 'Application short name passed into scripts/azd-*.ps1.')
+        string(name: 'DEPLOY_SEQUENCE', defaultValue: '', description: 'Comma-separated list of environments to deploy (e.g., dev,qa,prod). Leave blank to use the order in environments.json.')
+        string(name: 'COMPONENTS', defaultValue: '', description: 'Optional comma-separated Terraform resource addresses to target.')
+        booleanParam(name: 'RUN_VALIDATION_ONLY', defaultValue: false, description: 'Set to true to stop after validation and planning.')
+    }
+
+    environment {
+        PIPELINE_DIR = "${env.WORKSPACE}/Pipelines/Jenkins"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Sync Parameters') {
+            steps {
+                script {
+                    def buChoices = loadBusinessUnitsFromConfig(this)
+                    syncJobParameters(this, buChoices)
+                    ensureBusinessUnitValid(this, buChoices, params.BUSINESS_UNIT)
+                }
+            }
+        }
+
+        stage('Bootstrap Config') {
+            steps {
+                script {
+                    def rawConfig = readFile(file: 'Pipelines/Jenkins/environments.json')
+                    pipelineConfig = new JsonSlurperClassic().parseText(rawConfig)
+                    deployTargets = selectDeployTargets(pipelineConfig, params.DEPLOY_SEQUENCE)
+                    sanitizedAppName = sanitizeToken(params.APP_NAME)
+                    componentStringEscaped = escapeForPowerShell(params.COMPONENTS ?: '')
+                    echo "Deploy order: ${deployTargets}"
+                }
+                powershell(pwsh: true, script: """
+                    Set-Location '${workspacePath()}'
+                    if (-not (Test-Path 'dist')) { New-Item -ItemType Directory -Path 'dist' | Out-Null }
+                """)
+            }
+        }
+
+        stage('Toolchain Versions') {
+            steps {
+                powershell(pwsh: true, script: 'az --version')
+                powershell(pwsh: true, script: 'terraform -version')
+                powershell(pwsh: true, script: 'tflint --version')
+                powershell(pwsh: true, script: 'checkov --version')
+            }
+        }
+
+        stage('Terraform Validate') {
+            steps {
+                dir('terraform') {
+                    powershell(pwsh: true, script: """
+                        terraform fmt -check -recursive
+                        terraform init -backend=false
+                        terraform validate
+                    """)
+                }
+            }
+        }
+
+        stage('Static Analysis') {
+            steps {
+                dir('terraform') {
+                    powershell(pwsh: true, script: 'tflint --recursive')
+                    powershell(pwsh: true, script: 'checkov -d . --quiet')
+                }
+            }
+        }
+
+        stage('Environment: dev') {
+            when { expression { deployTargets.contains('dev') } }
+            steps {
+                script {
+                    handleEnvironment(this, 'dev', pipelineConfig, params, sanitizedAppName, componentStringEscaped)
+                }
+            }
+        }
+
+        stage('Environment: qa') {
+            when { expression { deployTargets.contains('qa') } }
+            steps {
+                script {
+                    handleEnvironment(this, 'qa', pipelineConfig, params, sanitizedAppName, componentStringEscaped)
+                }
+            }
+        }
+
+        stage('Environment: prod') {
+            when { expression { deployTargets.contains('prod') } }
+            steps {
+                script {
+                    handleEnvironment(this, 'prod', pipelineConfig, params, sanitizedAppName, componentStringEscaped)
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'dist/**/*, scripts/logs/**/*.json', allowEmptyArchive: true
+            cleanWs(deleteDirs: true, disableDeferredWipeout: true)
+        }
+    }
+}
+
+List loadBusinessUnitsFromConfig(scriptContext) {
+    def defaults = ['Alpha', 'Beta', 'Gamma', 'Delta']
+    def configPath = 'Pipelines/Jenkins/business-units.json'
+    if (!scriptContext.fileExists(configPath)) {
+        scriptContext.echo "Business unit config not found at ${configPath}; using defaults."
+        return defaults
+    }
+    try {
+        def raw = scriptContext.readFile(file: configPath)
+        def parsed = new JsonSlurperClassic().parseText(raw)
+        def configured = []
+        if (parsed instanceof Map && parsed.businessUnits instanceof Collection) {
+            configured = parsed.businessUnits
+        } else if (parsed instanceof Collection) {
+            configured = parsed
+        }
+        def normalized = configured.collect { it?.toString()?.trim() }.findAll { it }
+        return normalized.isEmpty() ? defaults : normalized
+    } catch (Exception ex) {
+        scriptContext.echo "Failed to parse ${configPath} (${ex.message}); using defaults."
+        return defaults
+    }
+}
+
+void syncJobParameters(scriptContext, List businessUnits) {
+    def choiceString = businessUnits.join('\n')
+    def currentParams = scriptContext.params ?: [:]
+    scriptContext.properties([
+        scriptContext.parameters([
+            scriptContext.choice(name: 'BUSINESS_UNIT', choices: choiceString, description: 'Business unit or tenant requesting the deployment.'),
+            scriptContext.string(name: 'APP_NAME', defaultValue: currentParams.APP_NAME ?: 'aoai-landing-zone', description: 'Application short name passed into scripts/azd-*.ps1.'),
+            scriptContext.string(name: 'DEPLOY_SEQUENCE', defaultValue: currentParams.DEPLOY_SEQUENCE ?: '', description: 'Comma-separated list of environments to deploy (e.g., dev,qa,prod). Leave blank to use the order in environments.json.'),
+            scriptContext.string(name: 'COMPONENTS', defaultValue: currentParams.COMPONENTS ?: '', description: 'Optional comma-separated Terraform resource addresses to target.'),
+            scriptContext.booleanParam(name: 'RUN_VALIDATION_ONLY', defaultValue: currentParams.RUN_VALIDATION_ONLY ?: false, description: 'Set to true to stop after validation and planning.')
+        ])
+    ])
+}
+
+void ensureBusinessUnitValid(scriptContext, List businessUnits, String selectedUnit) {
+    if (!selectedUnit) {
+        scriptContext.error "BUSINESS_UNIT parameter not supplied. Select one of: ${businessUnits.join(', ')}"
+    }
+    if (!businessUnits.contains(selectedUnit)) {
+        scriptContext.error "BUSINESS_UNIT '${selectedUnit}' is not defined in Pipelines/Jenkins/business-units.json. Select one of: ${businessUnits.join(', ')}"
+    }
+}
+
+String sanitizeToken(String value) {
+    if (!value) {
+        return 'app'
+    }
+    return value.toLowerCase()
+                .replaceAll('[^a-z0-9-]+', '-')
+                .replaceAll('-{2,}', '-')
+                .replaceAll('^-|-$', '')
+}
+
+String escapeForPowerShell(String value) {
+    return (value ?: '').replace("'", "''")
+}
+
+List selectDeployTargets(Map config, String requestedSequence) {
+    if (!config?.environments) {
+        throw new IllegalStateException('No environments defined in Pipelines/Jenkins/environments.json.')
+    }
+    List ordered = []
+    if (config.order instanceof List && !config.order.isEmpty()) {
+        ordered = config.order.collect { it.toString().toLowerCase() }
+    } else {
+        ordered = config.environments.keySet().collect { it.toString().toLowerCase() }
+    }
+    def requested = requestedSequence?.tokenize(',')?.collect { it.trim().toLowerCase() }?.findAll { it }
+    if (!requested || requested.isEmpty()) {
+        return ordered
+    }
+    def unknown = requested.findAll { !ordered.contains(it) }
+    if (unknown) {
+        throw new IllegalArgumentException("Requested environments not defined: ${unknown.join(', ')}")
+    }
+    List result = []
+    ordered.each { envName ->
+        if (requested.contains(envName)) {
+            result << envName
+        }
+    }
+    return result
+}
+
+void handleEnvironment(scriptContext, String envName, Map cfg, Map params, String sanitizedApp, String componentString) {
+    def envSettings = cfg.environments[envName]
+    if (!envSettings) {
+        scriptContext.error "Environment '${envName}' missing from Pipelines/Jenkins/environments.json."
+    }
+    def enabledEnvironmentKeys = resolveEnabledEnvironmentKeys(envSettings, envName)
+    runPlanForEnv(scriptContext, envName, envSettings, params, sanitizedApp, componentString, enabledEnvironmentKeys)
+    if (params.RUN_VALIDATION_ONLY) {
+        scriptContext.echo "RUN_VALIDATION_ONLY=true, skipping deployment for ${envName}."
+        return
+    }
+    runDeployForEnv(scriptContext, envName, envSettings, cfg, params, componentString, enabledEnvironmentKeys)
+}
+
+void runPlanForEnv(scriptContext, String envName, Map envSettings, Map params, String sanitizedApp, String componentString, List enabledEnvironmentKeys) {
+    def tfVarsPath = envSettings.tfVarsPath ?: "terraform/envs/${envName}.tfvars"
+    def planOutput = envSettings.planOutput ?: "dist/${envName}-${sanitizedApp}.tfplan"
+    def workspace = workspacePath()
+    def appNameEscaped = escapeForPowerShell(params.APP_NAME)
+    def buEscaped = escapeForPowerShell(params.BUSINESS_UNIT)
+    def enabledKeysLiteral = toPowerShellArrayLiteral(enabledEnvironmentKeys)
+    scriptContext.echo "Planning ${envName} using ${tfVarsPath}"
+    scriptContext.echo "Enabled environment keys: ${enabledEnvironmentKeys}"
+    scriptContext.powershell(pwsh: true, script: """
+        Set-Location '${workspace}'
+        \$ErrorActionPreference = 'Stop'
+        \$env:BUSINESS_UNIT = '${buEscaped}'
+        \$componentString = '${componentString}'
+        \$components = @()
+        if (\$componentString.Trim()) {
+            \$components = \$componentString.Split(',') | ForEach-Object { \$_.Trim() } | Where-Object { \$_ }
+        }
+        \$componentArgs = @()
+        if (\$components.Count -gt 0) {
+            \$componentArgs += '-Components'
+            \$componentArgs += \$components
+        }
+        \$enabledKeys = ${enabledKeysLiteral}
+        ./scripts/azd-plan.ps1 -AppName '${appNameEscaped}' -Environment '${envName}' -TfVarsPath '${tfVarsPath}' -PlanOutput '${planOutput}' -EnabledEnvironmentKeys \$enabledKeys @componentArgs
+    """)
+}
+
+void runDeployForEnv(scriptContext, String envName, Map envSettings, Map cfg, Map params, String componentString, List enabledEnvironmentKeys) {
+    def workspace = workspacePath()
+    def subscriptionId = envSettings.subscriptionId
+    if (!subscriptionId) {
+        scriptContext.error "subscriptionId not configured for ${envName}."
+    }
+    def spCredential = envSettings.servicePrincipalCredentialId
+    if (!spCredential) {
+        scriptContext.error "servicePrincipalCredentialId not configured for ${envName}."
+    }
+    def tenantCredential = envSettings.tenantCredentialId ?: cfg.defaultTenantCredentialId
+    if (!tenantCredential) {
+        scriptContext.error "Tenant credential missing for ${envName}."
+    }
+    def appNameEscaped = escapeForPowerShell(params.APP_NAME)
+    def buEscaped = escapeForPowerShell(params.BUSINESS_UNIT)
+    def enabledKeysLiteral = toPowerShellArrayLiteral(enabledEnvironmentKeys)
+    scriptContext.withCredentials([
+        scriptContext.string(credentialsId: tenantCredential, variable: 'AZURE_TENANT_ID'),
+        scriptContext.usernamePassword(credentialsId: spCredential, usernameVariable: 'AZURE_CLIENT_ID', passwordVariable: 'AZURE_CLIENT_SECRET')
+    ]) {
+        scriptContext.powershell(pwsh: true, script: """
+            Set-Location '${workspace}'
+            \$ErrorActionPreference = 'Stop'
+            \$env:BUSINESS_UNIT = '${buEscaped}'
+            Write-Host 'Logging into Azure subscription ${subscriptionId} for ${envName}'
+            az logout 2>$null
+            az login --service-principal -u \$env:AZURE_CLIENT_ID -p \$env:AZURE_CLIENT_SECRET --tenant \$env:AZURE_TENANT_ID --output none
+            az account set --subscription '${subscriptionId}'
+            \$componentString = '${componentString}'
+            \$components = @()
+            if (\$componentString.Trim()) {
+                \$components = \$componentString.Split(',') | ForEach-Object { \$_.Trim() } | Where-Object { \$_ }
+            }
+            \$componentArgs = @()
+            if (\$components.Count -gt 0) {
+                \$componentArgs += '-Components'
+                \$componentArgs += \$components
+            }
+            \$enabledKeys = ${enabledKeysLiteral}
+            ./scripts/azd-up.ps1 -AppName '${appNameEscaped}' -Environment '${envName}' -EnabledEnvironmentKeys \$enabledKeys @componentArgs
+            az logout 2>$null
+        """)
+    }
+}
+
+List resolveEnabledEnvironmentKeys(Map envSettings, String envName) {
+    if (envSettings?.enabledEnvironmentKeys instanceof Collection && !envSettings.enabledEnvironmentKeys.isEmpty()) {
+        return envSettings.enabledEnvironmentKeys.collect { it.toString() }
+    }
+    switch (envName?.toLowerCase()) {
+        case 'dev':
+            return ['dev']
+        case 'qa':
+            return ['qa_primary', 'qa_secondary']
+        case 'prod':
+            return ['prod_primary', 'prod_secondary']
+        default:
+            return envName ? [envName] : []
+    }
+}
+
+String toPowerShellArrayLiteral(List values) {
+    if (!values || values.isEmpty()) {
+        return '@()'
+    }
+    def encoded = values.collect { "'${escapeForPowerShell(it)}'" }
+    return "@(${encoded.join(', ')})"
+}
